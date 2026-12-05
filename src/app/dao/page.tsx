@@ -3,6 +3,7 @@
 import "./dao.css";
 import "../styles/proposal-status.css";
 import React, { useEffect, useMemo, useState, startTransition } from "react";
+import Link from 'next/link';
 import BigNumber from 'bignumber.js';
 import { toast } from 'react-toastify';
 import { useFadeInAnimation } from "@/hooks/useFadeInAnimation";
@@ -18,6 +19,8 @@ import { markdownToPlainText } from '@/components/MarkdownText';
 import ValidatorCell from '@/components/ValidatorCell';
 import { useDmdNamesForAddresses } from '@/hooks/useDmdNamesForAddresses';
 import { formatDmdName } from '@/utils/dmdNaming';
+import config from '@/lib/config';
+import { getGovernancePotFlows } from '@/lib/governancePotFlows';
 import copy from 'copy-to-clipboard';
 
 type ProposalType = "parameter" | "open" | "contract upgrade";
@@ -97,16 +100,14 @@ export default function DaoPage() {
   const [voteModalProgressNoWidth, setVoteModalProgressNoWidth] = useState("0%");
   const [voteModalThresholdLeft, setVoteModalThresholdLeft] = useState<string>("0%");
   const [voteModalStats, setVoteModalStats] = useState<any>(null);
-  const [daoPotBalanceChange, setDaoPotBalanceChange] = useState<{
-    changePercentage: string | null;
-    absoluteChange?: string;
-    direction: string;
-    blocks: number;
+  const [governanceFlows, setGovernanceFlows] = useState<{
+    loading: boolean;
+    rewards: BigNumber | null;
+    proposals: BigNumber | null;
   }>({
-    changePercentage: "0.00",
-    absoluteChange: "0.0000",
-    direction: "neutral",
-    blocks: 0
+    loading: true,
+    rewards: null,
+    proposals: null
   });
 
   // Pagination
@@ -382,24 +383,40 @@ export default function DaoPage() {
     return () => { cancelled = true; };
   }, [web3Context.contractsManager?.stContract, web3Context.userWallet?.myAddr, web3Context.web3Initialized, stakingContext?.myPool]);
 
-  // Fetch DAO pot balance change
+  const governanceBalancesKey = `${daoContext.governancePotBalance?.toString()}:${daoContext.lowMajorityContractBalance?.toString()}`;
+
   useEffect(() => {
+    const daoContract = web3Context.contractsManager?.daoContract;
+    if (!web3Context.web3Initialized || !web3Context.readonlyWeb3 || !daoContract || !daoContext.governanceBalancesLoaded) return;
     let cancelled = false;
-    async function fetchBalanceChange() {
-      try {
-        if (daoContext.getDaoPotBalanceChange) {
-          const res = await daoContext.getDaoPotBalanceChange(100);
-          if (!cancelled && res) {
-            setDaoPotBalanceChange(res as any);
-          }
-        }
-      } catch (e) {
-        logger.log("Error fetching DAO pot balance change:", e);
-      }
-    }
-    fetchBalanceChange();
+    getGovernancePotFlows(web3Context.readonlyWeb3, daoContract, daoContext.lowMajorityContractAddress)
+      .then((flows) => {
+        if (!cancelled) setGovernanceFlows({ loading: false, ...flows });
+      })
+      .catch((error) => {
+        logger.log("Error fetching governance pot flows:", error);
+        if (!cancelled) setGovernanceFlows({ loading: false, rewards: null, proposals: null });
+      });
     return () => { cancelled = true; };
-  }, [daoContext.allDaoProposals, daoContext.daoPhaseCount]);
+  }, [web3Context.web3Initialized, web3Context.readonlyWeb3, web3Context.contractsManager, daoContext.governanceBalancesLoaded, daoContext.lowMajorityContractAddress, daoContext.daoPhaseCount, governanceBalancesKey]);
+
+  const governanceTotal = BigNumber(daoContext.governancePotBalance ?? 0).plus(daoContext.lowMajorityContractBalance ?? 0);
+  const governancePotAddress = web3Context.contractsManager?.daoContract?.options?.address || '';
+  const governancePotHistoryUrl = `${config.explorerUrl.replace(/\/?$/, '/')}address/${governancePotAddress}?tab=coin_balance_history`;
+
+  const renderGovernanceFlow = (amount: BigNumber | null, sign: string, direction: 'positive' | 'negative') => {
+    if (governanceFlows.loading) {
+      return <span className="pot-skeleton pot-skeleton--flow" role="status" aria-label="Loading" />;
+    }
+    if (!amount) {
+      return <span className="pot-flow-amount">Unavailable</span>;
+    }
+    const rounded = amount.decimalPlaces(2, BigNumber.ROUND_DOWN);
+    if (rounded.isZero()) {
+      return <span className="pot-flow-amount">{formatDmd(0, { decimals: 2 })}</span>;
+    }
+    return <span className={`pot-flow-amount ${direction}`}>{`${sign} ${formatDmd(rounded, { decimals: 2 })}`}</span>;
+  };
 
   // Sorting toggle handler
   function onSort(field: SortField) {
@@ -616,7 +633,7 @@ export default function DaoPage() {
       {/* Stats */}
       <section className="governance-stats">
         <div className="container">
-          <div className="dao-stats-flex">
+          <div className={`dao-stats-flex${stakingContext?.myPool ? ' has-voting-power' : ''}`}>
             <div className="dao-stat-card dao-phase-card">
               <div className="stat-header">
                 <h3>DAO Phase</h3>
@@ -691,10 +708,7 @@ export default function DaoPage() {
                   <InfoTooltip
                     placement="bottom"
                     content={
-                      <>
-                        <p>Treasury pool used to fund DAO-approved proposals, ecosystem development, protocol upgrades, and governance-related initiatives.</p>
-                        <p>The Governance Pot receives a percentage of epoch rewards before validator reward distribution.</p>
-                      </>
+                      <p>Combined DAO treasury, funded by a share of epoch rewards and used for DAO-approved proposals. The total includes the Low Majority Pot, which supports proposals with lower voting thresholds. Open proposals use this pot before the main Governance Pot.</p>
                     }
                   >
                     <i className="fas fa-info-circle info-icon" aria-hidden="true" />
@@ -705,36 +719,26 @@ export default function DaoPage() {
                 </div>
               </div>
               <div className="stat-content">
-                <p className="stat-value">{formatDmd(daoContext.governancePotBalance ?? 0)}</p>
-                <div className={`stat-trend ${daoPotBalanceChange.direction === "neutral" ? "" : daoPotBalanceChange.direction}`}>
-                  {daoPotBalanceChange.direction !== "neutral" && (
-                    <i className={`fas ${daoPotBalanceChange.direction === "positive" ? "fa-arrow-up" : "fa-arrow-down"}`} />
-                  )}
-                  {daoPotBalanceChange.changePercentage !== null
-                    ? `${formatPercent(daoPotBalanceChange.changePercentage, { sign: true })} since last ${daoPotBalanceChange.blocks} blocks`
-                    : `${formatDmd(daoPotBalanceChange.absoluteChange, { sign: true })} since last ${daoPotBalanceChange.blocks} blocks`}
-                </div>
-                <div className="pot-distribution">
-                  <div className="distribution-item">
-                    <span className="distribution-label">
-                      Low Majority Pot
-                      <InfoTooltip
-                        placement="bottom"
-                        content={
-                          <>
-                            <p>Special treasury reserve used for proposals requiring lower governance participation thresholds.</p>
-                            <p>Open proposals draw funds from the Low Majority Pot first before accessing the main Governance Pot.</p>
-                          </>
-                        }
-                      >
-                        <i className="fas fa-info-circle info-icon" aria-hidden="true" />
-                      </InfoTooltip>
-                    </span>
-                    <span className="distribution-value">{formatDmd(daoContext.lowMajorityContractBalance ?? 0)}</span>
-                    {/* <div className="distribution-bar">
-                      <div className="distribution-progress community" style={{ width: `40%` }} />
-                    </div> */}
-                  </div>
+                {daoContext.governanceBalancesLoaded ? (
+                  <>
+                    <p className="stat-value">{formatDmd(governanceTotal, { decimals: 2 })}</p>
+                    <p className="pot-includes">Includes {formatDmd(daoContext.lowMajorityContractBalance ?? 0, { decimals: 2 })} in Low Majority Pot</p>
+                  </>
+                ) : (
+                  <span className="pot-skeleton pot-skeleton--value" role="status" aria-label="Loading" />
+                )}
+                <div className="pot-flows">
+                  <p className="pot-flows-title">Last 30 days</p>
+                  <a className="pot-flow-row" href={governancePotHistoryUrl} target="_blank" rel="noopener noreferrer">
+                    {renderGovernanceFlow(governanceFlows.rewards, '+', 'positive')}
+                    <span className="pot-flow-label">via Network Rewards</span>
+                    <i className="fas fa-external-link-alt" aria-hidden="true" />
+                  </a>
+                  <Link className="pot-flow-row" href="/dao/historic">
+                    {renderGovernanceFlow(governanceFlows.proposals, '−', 'negative')}
+                    <span className="pot-flow-label">via Proposals</span>
+                    <i className="fas fa-external-link-alt" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </div>

@@ -256,11 +256,6 @@
   outline-offset: -2px;
 }
 
-.historic-page .proposals-table th.align-right,
-.historic-page .proposals-table td.requested-dmd {
-  text-align: right;
-}
-
 .historic-page .proposals-table td.requested-dmd {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

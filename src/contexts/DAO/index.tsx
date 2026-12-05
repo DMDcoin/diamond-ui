@@ -70,6 +70,7 @@ interface DaoContextProps {
   claimingContractBalance: BigNumber;
   lowMajorityContractBalance: BigNumber;
   lowMajorityContractAddress: string;
+  governanceBalancesLoaded: boolean;
   notEnoughGovernanceFunds: boolean;
   notEnoughLowMajorityFunds: boolean;
 
@@ -94,7 +95,6 @@ interface DaoContextProps {
   getProposalVotes: (proposalId: string) => Promise<ProposalVotesResult>;
   executeProposal: (proposalId: string) => Promise<string>;
   canExecuteProposal: (proposal?: { state?: string; daoPhaseCount?: string | number } | null) => boolean;
-  getDaoPotBalanceChange: (blocksAgo: number) => Promise<{ changePercentage: string | null, absoluteChange: string, direction: string }>;
   getProposalThreshold: (proposalType: string, proposal?: any) => number;
 }
 
@@ -117,6 +117,7 @@ const DaoContextProvider: React.FC<{ children: ReactNode }>  = ({ children }) =>
   const [claimingContractBalance, setClaimingContractBalance] = useState<BigNumber>(BigNumber('0'));
   const [lowMajorityContractBalance, setLowMajorityContractBalance] = useState<BigNumber>(BigNumber('0'));
   const [lowMajorityContractAddress, setLowMajorityContractAddress] = useState<string>("");
+  const [governanceBalancesLoaded, setGovernanceBalancesLoaded] = useState<boolean>(false);
   const [daoPhase, setDaoPhase] = useState<DaoPhase>({ daoEpoch: '', end: '', phase: '', start: '' });
 
   useEffect(() => {
@@ -171,6 +172,7 @@ const DaoContextProvider: React.FC<{ children: ReactNode }>  = ({ children }) =>
     const lowMajAddr = runtimeLowMajorityAddress || lowMajorityContractAddress;
     const lowMajorityPot = await web3Context.web3.eth.getBalance(lowMajAddr);
     setLowMajorityContractBalance(BigNumber(lowMajorityPot).dividedBy(1e18));
+    setGovernanceBalancesLoaded(true);
 
     subscribeToEvents();
   }
@@ -1270,38 +1272,6 @@ const DaoContextProvider: React.FC<{ children: ReactNode }>  = ({ children }) =>
     setLowMajorityContractBalance(BigNumber(lowMajorityPot).dividedBy(1e18));
   }
 
-  const getDaoPotBalanceChange = async (blocksAgo: number) => {
-    const currentBlockNumber = await web3Context.web3.eth.getBlockNumber();
-    const currentBalance = await web3Context.web3.eth.getBalance(web3Context.contractsManager.daoContract.options.address);
-    
-    const pastBlockNumber = currentBlockNumber - blocksAgo;
-    const pastBalance = await web3Context.web3.eth.getBalance(web3Context.contractsManager.daoContract.options.address, pastBlockNumber);
-    
-    const past = BigNumber(pastBalance);
-    const balanceChange = BigNumber(currentBalance).minus(past);
-    const absoluteChange = balanceChange.dividedBy(1e18).toFixed(4);
-
-    if (balanceChange.isZero()) {
-      return { changePercentage: '0.00', absoluteChange, direction: 'neutral', blocks: blocksAgo };
-    }
-
-    if (past.isZero()) {
-      return { changePercentage: null, absoluteChange, direction: 'neutral', blocks: blocksAgo };
-    }
-
-    const percentageChange = balanceChange.dividedBy(past).multipliedBy(100);
-    if (!percentageChange.isFinite()) {
-      return { changePercentage: null, absoluteChange, direction: 'neutral', blocks: blocksAgo };
-    }
-
-    return {
-      changePercentage: percentageChange.toFixed(2),
-      absoluteChange,
-      direction: percentageChange.isGreaterThan(0) ? 'positive' : 'negative',
-      blocks: blocksAgo
-    };
-  }
-
   const contextValue = {
     // states
     daoPhase,
@@ -1315,6 +1285,7 @@ const DaoContextProvider: React.FC<{ children: ReactNode }>  = ({ children }) =>
     claimingContractBalance,
     lowMajorityContractBalance,
     lowMajorityContractAddress,
+    governanceBalancesLoaded,
     notEnoughGovernanceFunds,
     notEnoughLowMajorityFunds,
 
@@ -1340,7 +1311,6 @@ const DaoContextProvider: React.FC<{ children: ReactNode }>  = ({ children }) =>
     setActiveProposals,
     executeProposal,
     canExecuteProposal,
-    getDaoPotBalanceChange,
     getProposalThreshold
   };
 
