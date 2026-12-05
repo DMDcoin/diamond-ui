@@ -329,7 +329,7 @@ export default function OwnedNamesSection({ walletAddress, activeName, refreshKe
             {dnsEnabled && (
               <li>
                 <strong>Configure DNS:</strong> Links the active name to its username.dmd.domains subdomain and
-                sets the free website and email forwarding records served for it.
+                sets the free website record served for it; email forwarding is coming soon.
               </li>
             )}
           </ul>

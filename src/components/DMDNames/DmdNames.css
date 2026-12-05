@@ -1631,6 +1631,19 @@ body.light-theme .dmd-report-preview {
   opacity: 0.7;
 }
 
+.dmd-dns-soon {
+  display: inline-block;
+  margin-left: var(--space-6);
+  padding: 0.125rem var(--space-8);
+  border-radius: var(--radius-badge);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-semibold);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .dmd-dns-target-types {
   display: flex;
   gap: var(--space-4);
@@ -1728,6 +1741,11 @@ body.light-theme .dmd-dns-section-note,
 body.light-theme .dmd-dns-target-type,
 body.light-theme .dmd-dns-tag--not-set {
   color: #6b7280;
+}
+
+body.light-theme .dmd-dns-soon {
+  background: #edf2f7;
+  color: #4a5568;
 }
 
 body.light-theme .dmd-dns-target-type:hover {

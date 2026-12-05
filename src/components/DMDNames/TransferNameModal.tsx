@@ -6,10 +6,10 @@ import { toast } from 'react-toastify';
 import Modal from '@/components/Modal';
 import InfoTooltip from '@/components/InfoTooltip';
 import { useWeb3Context } from '@/contexts/Web3';
-import { getTransferFee, getTransferGasEstimate, transferName } from '@/services/dmdNaming';
+import { getDnsConfig, getTransferFee, getTransferGasEstimate, transferName } from '@/services/dmdNaming';
 import { isValidAddress } from '@/utils/common';
 import { formatTxError } from '@/utils/web3Errors';
-import { formatDmdName } from '@/utils/dmdNaming';
+import { formatDmdName, summarizeDnsConfig } from '@/utils/dmdNaming';
 
 type Props = {
   isOpen: boolean;
@@ -34,6 +34,7 @@ export default function TransferNameModal({ isOpen, onClose, name, isActiveName,
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [transferredTo, setTransferredTo] = useState('');
+  const [clearsDns, setClearsDns] = useState(false);
   const fullName = formatDmdName(name);
 
   useEffect(() => {
@@ -65,6 +66,25 @@ export default function TransferNameModal({ isOpen, onClose, name, isActiveName,
         setTransferFee(null);
       });
   }, [isOpen, contractsManager.diamondNamesContract, web3]);
+
+  useEffect(() => {
+    setClearsDns(false);
+    const resolver = contractsManager.diamondResolverContract;
+    if (!isOpen || !resolver || !isActiveName) {
+      return;
+    }
+
+    let cancelled = false;
+    getDnsConfig(resolver, name)
+      .then((dnsConfig) => {
+        if (!cancelled) setClearsDns(summarizeDnsConfig(dnsConfig).state === 'configured');
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, name, isActiveName, contractsManager.diamondResolverContract]);
 
   const recipientIsValid = isValidAddress(recipient);
   const recipientIsSelf = recipientIsValid && userWallet.myAddr?.toLowerCase() === recipient.toLowerCase();
@@ -275,7 +295,8 @@ export default function TransferNameModal({ isOpen, onClose, name, isActiveName,
                 <i className="fas fa-triangle-exclamation"></i>
                 <p>
                   This name is currently your active name. After transfer, your address will lose the active
-                  name association. You may activate another owned name later.
+                  name association{clearsDns ? ' and its DNS settings will be cleared' : ''}. You may activate
+                  another owned name later.
                 </p>
               </div>
             )}
