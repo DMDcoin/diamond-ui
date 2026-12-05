@@ -14,10 +14,8 @@ import {
   formatDmdName,
   formatDnsHostname,
   formatForwardingAddress,
-  normalizeEmailInput,
   normalizeHostnameInput,
   parseIpAddress,
-  validateForwardingEmail,
   validateHostname,
   validateIpAddress,
 } from '@/utils/dmdNaming';
@@ -55,7 +53,6 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
   const [mode, setMode] = useState<TargetMode>('none');
   const [ipInput, setIpInput] = useState('');
   const [hostnameInput, setHostnameInput] = useState('');
-  const [emailInput, setEmailInput] = useState('');
   const [baseline, setBaseline] = useState<DmdDnsConfig>(currentConfig);
   const [touched, setTouched] = useState(false);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
@@ -74,11 +71,10 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
     if (!isOpen) {
       return;
     }
-    const { website, emailForwarding } = currentConfig;
+    const { website } = currentConfig;
     setMode(toTargetMode(currentConfig));
     setIpInput(website.type === 'ipv4' || website.type === 'ipv6' ? website.value : '');
     setHostnameInput(website.type === 'cname' ? website.value : '');
-    setEmailInput(emailForwarding);
     setBaseline(currentConfig);
     setTouched(false);
     setEstimate(null);
@@ -90,12 +86,11 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
 
   const ipError = mode === 'ip' ? validateIpAddress(ipInput) : null;
   const hostnameError = mode === 'cname' ? validateHostname(hostnameInput) : null;
-  const emailError = validateForwardingEmail(emailInput);
   const ipTarget = mode === 'ip' ? parseIpAddress(ipInput) : null;
   const recordType = mode === 'cname' ? dnsRecordType('cname') : ipTarget ? dnsRecordType(ipTarget.type) : null;
 
   const nextConfig = useMemo<DmdDnsConfig | null>(() => {
-    if (ipError || hostnameError || emailError) {
+    if (ipError || hostnameError) {
       return null;
     }
     const website = mode === 'ip'
@@ -103,8 +98,8 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
       : mode === 'cname'
         ? { type: 'cname' as const, value: normalizeHostnameInput(hostnameInput) }
         : { type: 'none' as const, value: '' };
-    return website ? { website, emailForwarding: normalizeEmailInput(emailInput) } : null;
-  }, [mode, ipInput, hostnameInput, emailInput, ipError, hostnameError, emailError]);
+    return website ? { website, emailForwarding: baseline.emailForwarding } : null;
+  }, [mode, ipInput, hostnameInput, ipError, hostnameError, baseline.emailForwarding]);
 
   const registrar = contractsManager.diamondRegistryContract;
   const updates = useMemo(
@@ -216,11 +211,6 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
               ? `${hostname} is no longer linked to this name.`
               : `${hostname} is set to ${baseline.website.value}.`}
           </p>
-          <p>
-            {baseline.emailForwarding
-              ? `${forwardingAddress} forwards to ${baseline.emailForwarding}.`
-              : `${forwardingAddress} is not forwarded.`}
-          </p>
           <div className="dmd-modal-notice dmd-modal-notice-success">
             <i className="fas fa-check-circle"></i>
             <p>DNS settings recorded on-chain.</p>
@@ -316,24 +306,12 @@ export default function DnsRecordsModal({ isOpen, onClose, name, config: current
             </div>
 
             <div className="dmd-dns-section">
-              <h4>Email forwarding</h4>
-              <label className="dmd-form-label" htmlFor="dmd-dns-email">
-                Forward {forwardingAddress} to
-              </label>
-              <input
-                id="dmd-dns-email"
-                type="email"
-                inputMode="email"
-                className="dmd-form-input"
-                placeholder="user@example.com"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-              />
-              {touched && emailError && <p className="dmd-form-error">{emailError}</p>}
-              <p className="dmd-dns-section-note">Leave blank to turn off email forwarding.</p>
+              <h4>
+                Email forwarding <span className="dmd-dns-soon">Coming soon</span>
+              </h4>
+              <p className="dmd-dns-section-note">
+                Forwarding {forwardingAddress} to your own mailbox will be available soon.
+              </p>
             </div>
 
             <dl className="dmd-modal-fees">

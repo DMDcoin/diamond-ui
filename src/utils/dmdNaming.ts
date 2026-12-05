@@ -254,17 +254,9 @@ export function isSameWebsiteTarget(a: DmdWebsiteTarget, b: DmdWebsiteTarget): b
 }
 
 export function summarizeDnsConfig(config?: DmdDnsConfig | null): DmdDnsSummary {
-  const parts: string[] = [];
   const recordType = config ? dnsRecordType(config.website.type) : null;
-  if (recordType) {
-    parts.push(recordType);
-  }
-  if (config?.emailForwarding) {
-    parts.push('Email');
-  }
-
-  if (parts.length === 0) {
+  if (!recordType) {
     return { state: 'not-set', label: 'Not set' };
   }
-  return { state: 'configured', label: parts.join(' + ') };
+  return { state: 'configured', label: recordType };
 }

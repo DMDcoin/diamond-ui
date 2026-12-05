@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { toast } from 'react-toastify';
 import Modal from '@/components/Modal';
 import { useWeb3Context } from '@/contexts/Web3';
-import { activateName, getActivationEstimate, getActivationFeeSchedule } from '@/services/dmdNaming';
+import { activateName, getActivationEstimate, getActivationFeeSchedule, getDnsConfig } from '@/services/dmdNaming';
 import { formatTxError } from '@/utils/web3Errors';
-import { formatDmdName } from '@/utils/dmdNaming';
+import { formatDmdName, summarizeDnsConfig } from '@/utils/dmdNaming';
 import type { ActivationFeeTier } from '@/types/dmdNaming';
 
 type Props = {
@@ -32,6 +32,7 @@ export default function ActivateNameModal({
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [loadingEstimate, setLoadingEstimate] = useState(false);
   const [feeSchedule, setFeeSchedule] = useState<ActivationFeeTier[] | null>(null);
+  const [clearsDns, setClearsDns] = useState(false);
   const [pendingStage, setPendingStage] = useState<PendingStage>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -64,6 +65,25 @@ export default function ActivateNameModal({
       .then(setFeeSchedule)
       .catch(() => setFeeSchedule(null));
   }, [isOpen, name, contractsManager.diamondRegistryContract, userWallet.myAddr, web3]);
+
+  useEffect(() => {
+    setClearsDns(false);
+    const resolver = contractsManager.diamondResolverContract;
+    if (!isOpen || !resolver || !currentActiveName || currentActiveName === name) {
+      return;
+    }
+
+    let cancelled = false;
+    getDnsConfig(resolver, currentActiveName)
+      .then((dnsConfig) => {
+        if (!cancelled) setClearsDns(summarizeDnsConfig(dnsConfig).state === 'configured');
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, name, currentActiveName, contractsManager.diamondResolverContract]);
 
   const handleClose = () => {
     onClose();
@@ -166,6 +186,16 @@ export default function ActivateNameModal({
               <i className="fas fa-info-circle"></i>
               <p>Activating this name will replace your current active name. Only one active name is allowed per address.</p>
             </div>
+
+            {clearsDns && currentActiveName && (
+              <div className="dmd-modal-notice dmd-modal-notice-warn">
+                <i className="fas fa-triangle-exclamation"></i>
+                <p>
+                  The DNS settings of {formatDmdName(currentActiveName)} will be cleared, as they only apply to the
+                  active name.
+                </p>
+              </div>
+            )}
 
             <dl className="dmd-modal-fees">
               <div className="dmd-modal-fees-row">
