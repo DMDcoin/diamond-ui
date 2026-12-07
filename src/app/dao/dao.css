@@ -160,6 +160,29 @@
   flex-wrap: wrap;
 }
 
+.dao-page .dao-stats-flex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dao-page .dao-stats-flex.has-voting-power {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1200px) {
+  .dao-page .dao-stats-flex.has-voting-power {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dao-page .dao-stats-flex.has-voting-power .dao-stat-card .stat-value {
+    font-size: var(--text-section);
+  }
+
+  .dao-page .dao-stats-flex.has-voting-power .countdown-timer {
+    gap: var(--space-12);
+  }
+}
+
 .dao-stat-card {
   flex: 1 1 auto;
   background: var(--card-bg);
@@ -2146,6 +2169,157 @@
   transition: color var(--duration-theme) var(--ease-default);
 }
 
+.dao-page .governance-pot-card {
+  container-type: inline-size;
+}
+
+.dao-page .governance-pot-card .stat-value {
+  margin-bottom: var(--space-5);
+}
+
+.dao-page .pot-includes {
+  margin: var(--space-0) var(--space-0) var(--space-20);
+  font-size: var(--text-ui);
+  color: var(--text-secondary);
+  text-align: center;
+  transition: color var(--duration-theme) var(--ease-default);
+}
+
+.dao-page .pot-flows {
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: var(--space-15);
+  border-top: var(--border-width) solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dao-page .pot-flows-title {
+  margin: var(--space-0) var(--space-0) var(--space-4);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  transition: color var(--duration-theme) var(--ease-default);
+}
+
+.dao-page .pot-flow-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-5) var(--space-0);
+  border-radius: var(--radius-control);
+  font-size: var(--text-ui);
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--duration-theme) var(--ease-default);
+}
+
+.dao-page .pot-flow-row > i {
+  font-size: var(--icon-sm);
+  color: var(--text-secondary);
+}
+
+.dao-page .pot-flow-row:hover .pot-flow-label,
+.dao-page .pot-flow-row:hover > i {
+  color: var(--text);
+}
+
+.dao-page .pot-flow-row:focus-visible {
+  outline: var(--border-width-thick) solid var(--accent);
+  outline-offset: var(--space-4);
+}
+
+.dao-page .pot-flow-amount {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-page .pot-flow-amount.positive {
+  color: #07f49e;
+}
+
+.dao-page .pot-flow-amount.negative {
+  color: var(--btn-warning-fg);
+}
+
+.light-theme .dao-page .pot-flow-amount.positive {
+  color: #00a86b;
+}
+
+.dao-page .pot-skeleton {
+  display: inline-block;
+  border-radius: var(--radius-control);
+  background: linear-gradient(90deg, var(--card-hover) 25%, var(--border-color) 50%, var(--card-hover) 75%);
+  background-size: 200% 100%;
+  animation: pot-skeleton 1.4s ease-in-out infinite;
+}
+
+.dao-page .pot-skeleton--value {
+  width: 12rem;
+  max-width: 100%;
+  height: var(--text-stat);
+  margin-bottom: var(--space-20);
+}
+
+.dao-page .pot-skeleton--flow {
+  width: 6rem;
+  height: var(--text-ui);
+}
+
+@keyframes pot-skeleton {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dao-page .pot-skeleton {
+    animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .dao-page .pot-flow-row {
+    min-height: 2.75rem;
+  }
+}
+
+@container (max-width: 19rem) {
+  .dao-page .pot-flow-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-4);
+  }
+
+  .dao-page .pot-flow-row > .pot-flow-label {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .dao-page .pot-flow-row > i {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 576px) {
+  .dao-page .pot-includes {
+    text-align: right;
+  }
+
+  .dao-page .dao-stat-card.governance-pot-card .stat-content > .pot-skeleton--value {
+    flex: 0 0 8rem;
+    height: var(--text-modal-title);
+    margin: var(--space-0) var(--space-0) var(--space-0) auto;
+  }
+}
+
 .distribution-bar {
   height: 6px;
   background: rgba(255, 255, 255, 0.1);
@@ -2512,8 +2686,8 @@
 }
 
 @media (max-width: 992px) {
-  .dao-page .dao-stat-card {
-    flex-basis: calc((100% - var(--space-25)) / 2);
+  .dao-page .dao-stats-flex {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2534,7 +2708,9 @@
 }
 
 @media (max-width: 576px) {
-  .dao-page .dao-stats-flex {
+  .dao-page .dao-stats-flex,
+  .dao-page .dao-stats-flex.has-voting-power {
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-12);
   }
 

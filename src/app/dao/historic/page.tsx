@@ -36,12 +36,12 @@ type SortField = 'date' | 'creator' | 'title' | 'type' | 'requested' | 'particip
 
 type SortValue = string | number | BigNumber;
 
-const COLUMNS: { field: SortField; label: string; alignRight?: boolean }[] = [
+const COLUMNS: { field: SortField; label: string }[] = [
   { field: 'date', label: 'Date' },
   { field: 'creator', label: 'Created by' },
   { field: 'title', label: 'Title' },
   { field: 'type', label: 'Type' },
-  { field: 'requested', label: 'Requested DMD', alignRight: true },
+  { field: 'requested', label: 'Requested DMD' },
   { field: 'participation', label: 'Participation' },
   { field: 'exceeding', label: 'Exceeding Yes' },
   { field: 'status', label: 'Result' },
@@ -317,7 +317,7 @@ export default function HistoricProposalsPage() {
                         key={column.field}
                         scope="col"
                         tabIndex={0}
-                        className={`sortable${active ? ' sorted' : ''}${column.alignRight ? ' align-right' : ''}`}
+                        className={`sortable${active ? ' sorted' : ''}`}
                         aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}
                         onClick={() => onSort(column.field)}
                         onKeyDown={(e) => {
