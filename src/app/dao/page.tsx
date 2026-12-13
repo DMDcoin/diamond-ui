@@ -3,6 +3,7 @@
 import "./dao.css";
 import "../styles/proposal-status.css";
 import React, { useEffect, useMemo, useState, startTransition } from "react";
+import Link from 'next/link';
 import BigNumber from 'bignumber.js';
 import { toast } from 'react-toastify';
 import { useFadeInAnimation } from "@/hooks/useFadeInAnimation";
@@ -17,6 +18,9 @@ import InfoTooltip from '@/components/InfoTooltip';
 import { markdownToPlainText } from '@/components/MarkdownText';
 import ValidatorCell from '@/components/ValidatorCell';
 import { useDmdNamesForAddresses } from '@/hooks/useDmdNamesForAddresses';
+import { formatDmdName } from '@/utils/dmdNaming';
+import config from '@/lib/config';
+import { getGovernancePotFlows } from '@/lib/governancePotFlows';
 import copy from 'copy-to-clipboard';
 
 type ProposalType = "parameter" | "open" | "contract upgrade";
@@ -24,6 +28,7 @@ type ProposalType = "parameter" | "open" | "contract upgrade";
 type Proposal = {
   id: string;
   date: string;
+  timestamp?: number | null;
   creator: string;
   fullCreatorAddress?: string;
   creatorColor?: string;
@@ -38,6 +43,37 @@ type Proposal = {
   actionsNeeded?: boolean;
 };
 
+type SortField = 'date' | 'creator' | 'title' | 'type' | 'participation' | 'exceeding' | 'voted' | 'status';
+
+type TableColumn = { field: SortField | null; label: string };
+
+const CURRENT_PHASE_COLUMNS: TableColumn[] = [
+  { field: 'date', label: 'Date' },
+  { field: 'creator', label: 'Created by' },
+  { field: 'title', label: 'Title' },
+  { field: 'type', label: 'Type' },
+  { field: 'participation', label: 'Participation' },
+  { field: 'exceeding', label: 'Exceeding Yes' },
+  { field: 'voted', label: 'Voted' },
+  { field: 'status', label: 'Status' },
+];
+
+const ACTIONS_NEEDED_COLUMNS: TableColumn[] = [
+  { field: 'date', label: 'Date' },
+  { field: 'creator', label: 'Created by' },
+  { field: 'title', label: 'Title' },
+  { field: 'type', label: 'Type' },
+  { field: 'participation', label: 'Participation' },
+  { field: 'exceeding', label: 'Exceeding Yes' },
+  { field: null, label: 'Action' },
+  { field: 'status', label: 'Status' },
+];
+
+const textCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+const compareNewestFirst = (a: Proposal, b: Proposal) =>
+  (b.timestamp ?? 0) - (a.timestamp ?? 0) || textCollator.compare(a.id, b.id);
+
 const initialProposals: Proposal[] = [];
 
 export default function DaoPage() {
@@ -48,7 +84,7 @@ export default function DaoPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("all");
   const [filterQuery, setFilterQuery] = useState<string>('');
-  const [sortField, setSortField] = useState<string | null>(null);
+  const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortAsc, setSortAsc] = useState(true);
 
   const [countdown, setCountdown] = useState({ days: "02", hours: "18", minutes: "45", seconds: "32" });
@@ -64,16 +100,14 @@ export default function DaoPage() {
   const [voteModalProgressNoWidth, setVoteModalProgressNoWidth] = useState("0%");
   const [voteModalThresholdLeft, setVoteModalThresholdLeft] = useState<string>("0%");
   const [voteModalStats, setVoteModalStats] = useState<any>(null);
-  const [daoPotBalanceChange, setDaoPotBalanceChange] = useState<{
-    changePercentage: string | null;
-    absoluteChange?: string;
-    direction: string;
-    blocks: number;
+  const [governanceFlows, setGovernanceFlows] = useState<{
+    loading: boolean;
+    rewards: BigNumber | null;
+    proposals: BigNumber | null;
   }>({
-    changePercentage: "0.00",
-    absoluteChange: "0.0000",
-    direction: "neutral",
-    blocks: 0
+    loading: true,
+    rewards: null,
+    proposals: null
   });
 
   // Pagination
@@ -96,20 +130,22 @@ export default function DaoPage() {
     } catch (err) {}
   }, [web3Context.web3Initialized]);
 
+  const isActionNeeded = (proposal: any) => proposal?.state === "3" || daoContext.canExecuteProposal(proposal);
+
   const daoMappedProposals = useMemo(() => {
     const src = activeTab === 'currentPhase'
       ? daoContext.activeProposals.filter((proposal: any) => proposal.state !== "3")
-      : daoContext.allDaoProposals.filter((proposal: any) => (
-          proposal.state === "3" || proposal.state === "4"
-        ));
+      : daoContext.allDaoProposals.filter(isActionNeeded);
 
     if (!src || !src.length) return [];
 
     return src.map((p: any) => {
       const fullAddress = p.proposer || p.proposerAddress || "";
+      const timestamp = Number(p.timestamp);
       const mapped: Proposal = {
         id: p.id,
         date: (p.timestamp ? timestampToDate(p.timestamp) : new Date().toISOString().slice(0,10)),
+        timestamp: Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null,
         creator: truncateAddress(fullAddress),
         fullCreatorAddress: fullAddress,
         creatorColor: undefined,
@@ -121,7 +157,7 @@ export default function DaoPage() {
         voted: false,
         status: daoContext.getStateString ? daoContext.getStateString(p.state) : (p.state || 'Unknown'),
         state: p.state,
-        actionsNeeded: p.state === "3" || p.state === "4"
+        actionsNeeded: isActionNeeded(p)
       };
       return mapped;
     });
@@ -183,11 +219,11 @@ export default function DaoPage() {
   const actionsNeededCount = useMemo(() => {
     try {
       if (!daoContext?.allDaoProposals) return 0;
-      return daoContext.allDaoProposals.filter((proposal: any) => proposal.state === "3" || proposal.state === "4").length;
+      return daoContext.allDaoProposals.filter(isActionNeeded).length;
     } catch {
       return 0;
     }
-  }, [daoContext?.allDaoProposals]);
+  }, [daoContext?.allDaoProposals, daoContext?.daoPhaseCount]);
 
   const votingPhase = useMemo(() => {
     const phase = daoContext?.daoPhase?.phase;
@@ -234,22 +270,57 @@ export default function DaoPage() {
       list = list.filter((p) => String(p.type).toLowerCase().includes(filter.toLowerCase()));
     }
 
-    if (sortField) {
-      list = [...list].sort((a, b) => {
-        let A: any = (a as any)[sortField as keyof Proposal];
-        let B: any = (b as any)[sortField as keyof Proposal];
-        if (sortField === "date") {
-          A = new Date(a.date).getTime();
-          B = new Date(b.date).getTime();
+    list = list.map((p) => ({ ...p, voted: !!votedByMe[p.id] }));
+
+    const columns = activeTab === 'currentPhase' ? CURRENT_PHASE_COLUMNS : ACTIONS_NEEDED_COLUMNS;
+    const activeSortField = sortField && columns.some((column) => column.field === sortField) ? sortField : null;
+
+    if (activeSortField) {
+      const getSortValue = (p: Proposal): string | number | null => {
+        switch (activeSortField) {
+          case 'date':
+            return p.timestamp ?? null;
+          case 'creator': {
+            const address = p.fullCreatorAddress || '';
+            if (!address) return p.creator || null;
+            const name = creatorNames[address.toLowerCase()];
+            return name ? formatDmdName(name) : address;
+          }
+          case 'title':
+            return p.title.trim() || null;
+          case 'type':
+            return p.type ? String(p.type) : null;
+          case 'participation':
+            return Number.isFinite(p.participation) ? p.participation : null;
+          case 'exceeding':
+            return Number.isFinite(p.exceeding) ? p.exceeding : null;
+          case 'voted':
+            return p.voted ? 1 : 0;
+          case 'status': {
+            const status = p.status === 'Active' && votingPhase ? 'Voting' : p.status;
+            return status && status !== 'Unknown' ? status : null;
+          }
         }
-        if (A < B) return sortAsc ? -1 : 1;
-        if (A > B) return sortAsc ? 1 : -1;
-        return 0;
+      };
+
+      list = [...list].sort((a, b) => {
+        const valueA = getSortValue(a);
+        const valueB = getSortValue(b);
+        if (valueA === null || valueB === null) {
+          if (valueA !== null) return -1;
+          if (valueB !== null) return 1;
+          return compareNewestFirst(a, b);
+        }
+        const order = typeof valueA === 'number' && typeof valueB === 'number'
+          ? valueA - valueB
+          : textCollator.compare(String(valueA), String(valueB));
+        if (order) return sortAsc ? order : -order;
+        return compareNewestFirst(a, b);
       });
     }
 
-    return list.map((p) => ({ ...p, voted: !!votedByMe[p.id] }));
-  }, [daoMappedProposals, localProposals, filterQuery, search, filter, sortField, sortAsc, web3Context.userWallet, daoContext, votedByMe]);
+    return list;
+  }, [daoMappedProposals, localProposals, filterQuery, search, filter, sortField, sortAsc, activeTab, creatorNames, votingPhase, web3Context.userWallet, daoContext, votedByMe]);
 
   // Paginated proposals
   const paginatedProposals = useMemo(() => {
@@ -263,7 +334,7 @@ export default function DaoPage() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, filter, activeTab]);
+  }, [search, filter, activeTab, sortField, sortAsc]);
 
   const handleDetailsClick = (proposalId: string) => {
     startTransition(() => {
@@ -312,33 +383,75 @@ export default function DaoPage() {
     return () => { cancelled = true; };
   }, [web3Context.contractsManager?.stContract, web3Context.userWallet?.myAddr, web3Context.web3Initialized, stakingContext?.myPool]);
 
-  // Fetch DAO pot balance change
+  const governanceBalancesKey = `${daoContext.governancePotBalance?.toString()}:${daoContext.lowMajorityContractBalance?.toString()}`;
+
   useEffect(() => {
+    const daoContract = web3Context.contractsManager?.daoContract;
+    if (!web3Context.web3Initialized || !web3Context.readonlyWeb3 || !daoContract || !daoContext.governanceBalancesLoaded) return;
     let cancelled = false;
-    async function fetchBalanceChange() {
-      try {
-        if (daoContext.getDaoPotBalanceChange) {
-          const res = await daoContext.getDaoPotBalanceChange(100);
-          if (!cancelled && res) {
-            setDaoPotBalanceChange(res as any);
-          }
-        }
-      } catch (e) {
-        logger.log("Error fetching DAO pot balance change:", e);
-      }
-    }
-    fetchBalanceChange();
+    getGovernancePotFlows(web3Context.readonlyWeb3, daoContract, daoContext.lowMajorityContractAddress)
+      .then((flows) => {
+        if (!cancelled) setGovernanceFlows({ loading: false, ...flows });
+      })
+      .catch((error) => {
+        logger.log("Error fetching governance pot flows:", error);
+        if (!cancelled) setGovernanceFlows({ loading: false, rewards: null, proposals: null });
+      });
     return () => { cancelled = true; };
-  }, [daoContext.allDaoProposals, daoContext.daoPhaseCount]);
+  }, [web3Context.web3Initialized, web3Context.readonlyWeb3, web3Context.contractsManager, daoContext.governanceBalancesLoaded, daoContext.lowMajorityContractAddress, daoContext.daoPhaseCount, governanceBalancesKey]);
+
+  const governanceTotal = BigNumber(daoContext.governancePotBalance ?? 0).plus(daoContext.lowMajorityContractBalance ?? 0);
+  const governancePotAddress = web3Context.contractsManager?.daoContract?.options?.address || '';
+  const governancePotHistoryUrl = `${config.explorerUrl.replace(/\/?$/, '/')}address/${governancePotAddress}?tab=coin_balance_history`;
+
+  const renderGovernanceFlow = (amount: BigNumber | null, sign: string, direction: 'positive' | 'negative') => {
+    if (governanceFlows.loading) {
+      return <span className="pot-skeleton pot-skeleton--flow" role="status" aria-label="Loading" />;
+    }
+    if (!amount) {
+      return <span className="pot-flow-amount">Unavailable</span>;
+    }
+    const rounded = amount.decimalPlaces(2, BigNumber.ROUND_DOWN);
+    if (rounded.isZero()) {
+      return <span className="pot-flow-amount">{formatDmd(0, { decimals: 2 })}</span>;
+    }
+    return <span className={`pot-flow-amount ${direction}`}>{`${sign} ${formatDmd(rounded, { decimals: 2 })}`}</span>;
+  };
 
   // Sorting toggle handler
-  function onSort(field: string) {
+  function onSort(field: SortField) {
     if (sortField === field) {
       setSortAsc(!sortAsc);
     } else {
       setSortField(field);
       setSortAsc(true);
     }
+  }
+
+  function renderColumnHeader(column: TableColumn) {
+    const field = column.field;
+    if (!field) {
+      return <th key={column.label} scope="col">{column.label}</th>;
+    }
+    const active = sortField === field;
+    return (
+      <th
+        key={field}
+        scope="col"
+        tabIndex={0}
+        className={`sortable${active ? ' sorted' : ''}`}
+        aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+        onClick={() => onSort(field)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSort(field);
+          }
+        }}
+      >
+        {column.label} <i className={`fas ${active ? (sortAsc ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'}`} aria-hidden="true" />
+      </th>
+    );
   }
 
   function openVoteModal(p: Proposal) {
@@ -520,7 +633,7 @@ export default function DaoPage() {
       {/* Stats */}
       <section className="governance-stats">
         <div className="container">
-          <div className="dao-stats-flex">
+          <div className={`dao-stats-flex${stakingContext?.myPool ? ' has-voting-power' : ''}`}>
             <div className="dao-stat-card dao-phase-card">
               <div className="stat-header">
                 <h3>DAO Phase</h3>
@@ -595,10 +708,7 @@ export default function DaoPage() {
                   <InfoTooltip
                     placement="bottom"
                     content={
-                      <>
-                        <p>Treasury pool used to fund DAO-approved proposals, ecosystem development, protocol upgrades, and governance-related initiatives.</p>
-                        <p>The Governance Pot receives a percentage of epoch rewards before validator reward distribution.</p>
-                      </>
+                      <p>Combined DAO treasury, funded by a share of epoch rewards and used for DAO-approved proposals. The total includes the Low Majority Pot, which supports proposals with lower voting thresholds. Open proposals use this pot before the main Governance Pot.</p>
                     }
                   >
                     <i className="fas fa-info-circle info-icon" aria-hidden="true" />
@@ -609,36 +719,26 @@ export default function DaoPage() {
                 </div>
               </div>
               <div className="stat-content">
-                <p className="stat-value">{formatDmd(daoContext.governancePotBalance ?? 0)}</p>
-                <div className={`stat-trend ${daoPotBalanceChange.direction === "neutral" ? "" : daoPotBalanceChange.direction}`}>
-                  {daoPotBalanceChange.direction !== "neutral" && (
-                    <i className={`fas ${daoPotBalanceChange.direction === "positive" ? "fa-arrow-up" : "fa-arrow-down"}`} />
-                  )}
-                  {daoPotBalanceChange.changePercentage !== null
-                    ? `${formatPercent(daoPotBalanceChange.changePercentage, { sign: true })} since last ${daoPotBalanceChange.blocks} blocks`
-                    : `${formatDmd(daoPotBalanceChange.absoluteChange, { sign: true })} since last ${daoPotBalanceChange.blocks} blocks`}
-                </div>
-                <div className="pot-distribution">
-                  <div className="distribution-item">
-                    <span className="distribution-label">
-                      Low Majority Pot
-                      <InfoTooltip
-                        placement="bottom"
-                        content={
-                          <>
-                            <p>Special treasury reserve used for proposals requiring lower governance participation thresholds.</p>
-                            <p>Open proposals draw funds from the Low Majority Pot first before accessing the main Governance Pot.</p>
-                          </>
-                        }
-                      >
-                        <i className="fas fa-info-circle info-icon" aria-hidden="true" />
-                      </InfoTooltip>
-                    </span>
-                    <span className="distribution-value">{formatDmd(daoContext.lowMajorityContractBalance ?? 0)}</span>
-                    {/* <div className="distribution-bar">
-                      <div className="distribution-progress community" style={{ width: `40%` }} />
-                    </div> */}
-                  </div>
+                {daoContext.governanceBalancesLoaded ? (
+                  <>
+                    <p className="stat-value">{formatDmd(governanceTotal, { decimals: 2 })}</p>
+                    <p className="pot-includes">Includes {formatDmd(daoContext.lowMajorityContractBalance ?? 0, { decimals: 2 })} in Low Majority Pot</p>
+                  </>
+                ) : (
+                  <span className="pot-skeleton pot-skeleton--value" role="status" aria-label="Loading" />
+                )}
+                <div className="pot-flows">
+                  <p className="pot-flows-title">Last 30 days</p>
+                  <a className="pot-flow-row" href={governancePotHistoryUrl} target="_blank" rel="noopener noreferrer">
+                    {renderGovernanceFlow(governanceFlows.rewards, '+', 'positive')}
+                    <span className="pot-flow-label">via Network Rewards</span>
+                    <i className="fas fa-external-link-alt" aria-hidden="true" />
+                  </a>
+                  <Link className="pot-flow-row" href="/dao/historic">
+                    {renderGovernanceFlow(governanceFlows.proposals, '−', 'negative')}
+                    <span className="pot-flow-label">via Proposals</span>
+                    <i className="fas fa-external-link-alt" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </div>
@@ -715,16 +815,7 @@ export default function DaoPage() {
             <div className="proposals-table-container">
               <table className="proposals-table">
                 <thead>
-                  <tr>
-                    <th onClick={() => onSort("date")}>Date <i className={`fas ${sortField === "date" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("creator")}>Created by <i className={`fas ${sortField === "creator" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("title")}>Title <i className={`fas ${sortField === "title" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("type")}>Type <i className={`fas ${sortField === "type" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("participation")}>Participation <i className={`fas ${sortField === "participation" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("exceeding")}>Exceeding Yes <i className={`fas ${sortField === "exceeding" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("voted")}>Voted <i className={`fas ${sortField === "voted" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                    <th onClick={() => onSort("status")}>Status <i className={`fas ${sortField === "status" ? (sortAsc ? "fa-sort-up" : "fa-sort-down") : "fa-sort"}`} /></th>
-                  </tr>
+                  <tr>{CURRENT_PHASE_COLUMNS.map(renderColumnHeader)}</tr>
                 </thead>
                 <tbody>
                   {paginatedProposals.map((p) => (
@@ -793,20 +884,11 @@ export default function DaoPage() {
             <div className="proposals-table-container">
               <table className="proposals-table">
                 <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Created by</th>
-                    <th>Title</th>
-                    <th>Type</th>
-                    <th>Participation</th>
-                    <th>Exceeding Yes</th>
-                    <th>Action</th>
-                    <th>Status</th>
-                  </tr>
+                  <tr>{ACTIONS_NEEDED_COLUMNS.map(renderColumnHeader)}</tr>
                 </thead>
                 <tbody>
                   {paginatedProposals
-                    .filter((p) => p.state === '3' || p.state === '4')
+                    .filter((p) => p.actionsNeeded)
                     .map((p) => (
                     <tr key={p.id} onClick={() => handleDetailsClick(p.id)} style={{ cursor: 'pointer' }}>
                       <td>{p.date}</td>
