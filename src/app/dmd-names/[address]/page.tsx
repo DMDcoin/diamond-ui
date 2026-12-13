@@ -12,20 +12,24 @@ export default function MyDmdNamesPage() {
   const params = useParams();
   const routeAddress = typeof params.address === 'string' ? params.address : '';
   const { userWallet } = useWeb3Context();
-  const { isConnected } = useWalletConnect();
+  const { status } = useWalletConnect();
 
   useEffect(() => {
-    if (!isConnected || !userWallet.myAddr) {
+    if (status === 'disconnected') {
       router.replace('/');
+      return;
+    }
+
+    if (status !== 'connected' || !userWallet.myAddr) {
       return;
     }
 
     if (routeAddress.toLowerCase() !== userWallet.myAddr.toLowerCase()) {
       router.replace(`/dmd-names/${userWallet.myAddr}`);
     }
-  }, [isConnected, userWallet.myAddr, routeAddress, router]);
+  }, [status, userWallet.myAddr, routeAddress, router]);
 
-  if (!isConnected || !userWallet.myAddr || routeAddress.toLowerCase() !== userWallet.myAddr.toLowerCase()) {
+  if (status !== 'connected' || !userWallet.myAddr || routeAddress.toLowerCase() !== userWallet.myAddr.toLowerCase()) {
     return null;
   }
 
