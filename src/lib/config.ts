@@ -122,6 +122,14 @@ export const config = {
     return process.env.NEXT_PUBLIC_DOMAIN_SERVICES_URL || '';
   },
 
+  get dnsZone(): string {
+    if (runtimeConfigCache?.dnsZone) return runtimeConfigCache.dnsZone;
+    if (typeof window !== 'undefined' && (window as any).__RUNTIME_CONFIG__?.dnsZone) {
+      return (window as any).__RUNTIME_CONFIG__.dnsZone;
+    }
+    return process.env.NEXT_PUBLIC_DNS_ZONE || 'dmd.domains';
+  },
+
   get siteUrl(): string {
     if (runtimeConfigCache?.siteUrl) return runtimeConfigCache.siteUrl;
     if (typeof window !== 'undefined' && (window as any).__RUNTIME_CONFIG__?.siteUrl) {

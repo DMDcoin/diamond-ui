@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePrivacyMode } from '@/contexts/PrivacyMode';
 import { useWeb3Context } from '@/contexts/Web3';
 import { useDnsRecords } from '@/hooks/useDnsRecords';
+import config from '@/lib/config';
 import { checkNameAvailability, getOwnedNames } from '@/services/dmdNaming';
 import { EMPTY_DNS_CONFIG, formatDmdDate, formatDmdName, summarizeDnsConfig } from '@/utils/dmdNaming';
 import type { DmdDnsState, OwnedDmdName, OwnedDmdNameStatus } from '@/types/dmdNaming';
@@ -328,7 +329,7 @@ export default function OwnedNamesSection({ walletAddress, activeName, refreshKe
             </li>
             {dnsEnabled && (
               <li>
-                <strong>Configure DNS:</strong> Links the active name to its username.dmd.domains subdomain and
+                <strong>Configure DNS:</strong> Links the active name to its username.{config.dnsZone} subdomain and
                 sets the free website record served for it; email forwarding is coming soon.
               </li>
             )}

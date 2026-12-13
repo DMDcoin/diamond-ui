@@ -28,6 +28,7 @@ export interface RuntimeConfig {
   // Application Settings
   siteUrl: string;
   domainServicesUrl: string;
+  dnsZone: string;
   port: string;
   
   // Debug Settings
@@ -92,6 +93,7 @@ function getDefaultConfig(): RuntimeConfig {
     reportEmail: '',
     siteUrl: '',
     domainServicesUrl: '',
+    dnsZone: '',
     port: '3000',
     debugTx: '0',
     debugTxLevel: '0',
