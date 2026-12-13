@@ -1,11 +1,10 @@
 import type Web3 from 'web3';
 import BigNumber from 'bignumber.js';
+import config from '@/lib/config';
 import type { DmdDnsConfig, DmdDnsSummary, DmdWebsiteTarget, DmdWebsiteTargetType } from '@/types/dmdNaming';
 import { formatDmd } from '@/utils/format';
 
 const DMD_NAME_PATTERN = /^[a-z0-9-]+$/;
-
-export const DMD_DNS_ZONE = 'dmd.domains';
 
 const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 const IPV6_GROUP_PATTERN = /^[0-9a-f]{1,4}$/i;
@@ -78,11 +77,11 @@ export function shortenAddress(address: string): string {
 }
 
 export function formatDnsHostname(name: string): string {
-  return `${bareDmdName(name)}.${DMD_DNS_ZONE}`;
+  return `${bareDmdName(name)}.${config.dnsZone}`;
 }
 
 export function formatForwardingAddress(name: string): string {
-  return `${bareDmdName(name)}@${DMD_DNS_ZONE}`;
+  return `${bareDmdName(name)}@${config.dnsZone}`;
 }
 
 export function dnsRecordType(type: DmdWebsiteTargetType): string | null {

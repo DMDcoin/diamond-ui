@@ -22,6 +22,7 @@ export async function GET() {
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL || '',
     reportEmail: process.env.NEXT_PUBLIC_REPORT_EMAIL || '',
     domainServicesUrl: process.env.NEXT_PUBLIC_DOMAIN_SERVICES_URL || '',
+    dnsZone: process.env.NEXT_PUBLIC_DNS_ZONE || '',
   };
 
   return NextResponse.json(config, {
