@@ -415,7 +415,7 @@ export default function DaoPage() {
     if (rounded.isZero()) {
       return <span className="pot-flow-amount">{formatDmd(0, { decimals: 2 })}</span>;
     }
-    return <span className={`pot-flow-amount ${direction}`}>{`${sign} ${formatDmd(rounded, { decimals: 2 })}`}</span>;
+    return <span className={`pot-flow-amount ${direction}`}>{`${sign}${formatDmd(rounded, { decimals: 2 })}`}</span>;
   };
 
   // Sorting toggle handler
@@ -730,14 +730,18 @@ export default function DaoPage() {
                 <div className="pot-flows">
                   <p className="pot-flows-title">Last 30 days</p>
                   <a className="pot-flow-row" href={governancePotHistoryUrl} target="_blank" rel="noopener noreferrer">
+                    <span className="pot-flow-label">
+                      Network rewards
+                      <i className="fas fa-external-link-alt" aria-hidden="true" />
+                    </span>
                     {renderGovernanceFlow(governanceFlows.rewards, '+', 'positive')}
-                    <span className="pot-flow-label">via Network Rewards</span>
-                    <i className="fas fa-external-link-alt" aria-hidden="true" />
                   </a>
                   <Link className="pot-flow-row" href="/dao/historic">
+                    <span className="pot-flow-label">
+                      Proposal payouts
+                      <i className="fas fa-external-link-alt" aria-hidden="true" />
+                    </span>
                     {renderGovernanceFlow(governanceFlows.proposals, '−', 'negative')}
-                    <span className="pot-flow-label">via Proposals</span>
-                    <i className="fas fa-external-link-alt" aria-hidden="true" />
                   </Link>
                 </div>
               </div>

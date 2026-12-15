@@ -2169,10 +2169,6 @@
   transition: color var(--duration-theme) var(--ease-default);
 }
 
-.dao-page .governance-pot-card {
-  container-type: inline-size;
-}
-
 .dao-page .governance-pot-card .stat-value {
   margin-bottom: var(--space-5);
 }
@@ -2204,25 +2200,33 @@
 }
 
 .dao-page .pot-flow-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-10);
+  align-content: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
   padding: var(--space-5) var(--space-0);
   border-radius: var(--radius-control);
-  font-size: var(--text-ui);
+  font-size: var(--text-caption);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color var(--duration-theme) var(--ease-default);
 }
 
-.dao-page .pot-flow-row > i {
-  font-size: var(--icon-sm);
+.dao-page .pot-flow-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
   color: var(--text-secondary);
+  transition: color var(--duration-theme) var(--ease-default);
 }
 
-.dao-page .pot-flow-row:hover .pot-flow-label,
-.dao-page .pot-flow-row:hover > i {
+.dao-page .pot-flow-label > i {
+  font-size: var(--icon-sm);
+}
+
+.dao-page .pot-flow-row:hover .pot-flow-label {
   color: var(--text);
 }
 
@@ -2287,24 +2291,7 @@
 
 @media (pointer: coarse) {
   .dao-page .pot-flow-row {
-    min-height: 2.75rem;
-  }
-}
-
-@container (max-width: 19rem) {
-  .dao-page .pot-flow-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--space-4);
-  }
-
-  .dao-page .pot-flow-row > .pot-flow-label {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .dao-page .pot-flow-row > i {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+    min-height: var(--tap-target);
   }
 }
 
@@ -2687,7 +2674,11 @@
 
 @media (max-width: 992px) {
   .dao-page .dao-stats-flex {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dao-page .dao-stats-flex > .dao-stat-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -2695,6 +2686,10 @@
   .dao-page .governance-stats,
   .dao-page .proposals-management {
     padding: var(--space-32) var(--space-0);
+  }
+
+  .dao-page .dao-stat-card .stat-value {
+    font-size: var(--text-section);
   }
 
   .dao-page .tab-btn {
