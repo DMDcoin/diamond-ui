@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: container-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  container:
+    name: Container
+    needs: ci
+    uses: DMDcoin/devops/.github/workflows/container-release.yml@64645a0a730070a1e55f9e92e8b07ea54d1ae522 # main
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write

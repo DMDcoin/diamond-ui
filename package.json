@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "contracts:update-dao": "find ../diamond-contracts-dao/artifacts/contracts -type f -name '*.json' ! -name '*.dbg.json' -exec cp {} ./src/contracts/abis \\;",
     "contracts:update-core": "find ../diamond-contracts-core/artifacts/contracts -type f -name '*.json' ! -name '*.dbg.json' -exec cp {} ./src/contracts/abis \\;",
     "contracts:update-registry": "find ../diamond-contracts-registry/abi -type f -name '*.json' ! -empty -exec cp {} ./src/contracts/abis \\;",
@@ -40,7 +41,7 @@
     "copy-to-clipboard": "^3.3.3",
     "ethereumjs-util": "^7.1.5",
     "ioredis": "^5.11.1",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-jazzicon": "^1.0.4",
@@ -57,12 +58,15 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.5.28",
+    "eslint-config-next": "15.5.29",
     "typescript": "^5"
   },
   "overrides": {
     "@reown/appkit-adapter-wagmi": {
       "@wagmi/connectors": "5.8.6"
+    },
+    "next": {
+      "postcss": "^8.5.23"
     }
   }
 }
