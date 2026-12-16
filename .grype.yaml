@@ -1,0 +1,5 @@
+ignore:
+  # busybox ash and awk, the image only runs node server.js, no fix yet
+  - vulnerability: CVE-2026-38753
+  - vulnerability: CVE-2026-38754
+  - vulnerability: CVE-2026-38755

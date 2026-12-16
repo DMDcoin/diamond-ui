@@ -1,5 +1,5 @@
 # Use Node.js 24 LTS as base image
-FROM node:24-alpine AS base
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -27,6 +27,13 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# drop package managers not needed at runtime
+RUN apk upgrade --no-cache \
+    && apk del --no-cache apk-tools ssl_client \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+        /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
