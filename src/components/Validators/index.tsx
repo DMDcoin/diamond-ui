@@ -61,7 +61,9 @@ const tableFieldsDefault: TableField[] = [
 ];
 
 
-export default function Validators() {
+const PREVIEW_ROWS = 4;
+
+export default function Validators({ preview = false }: { preview?: boolean }) {
   const { userWallet } = useWeb3Context();
   const { pools, stakingEpoch, delegatorMinStake, candidateMinStake, abandonedPools, stakesSyncedFor } = useStakingContext();
   const router = useRouter();
@@ -358,7 +360,7 @@ export default function Validators() {
   // Pagination
   const pageCount = Math.ceil(poolsCopy.length / itemsPerPage);
   const offset = currentPage * itemsPerPage;
-  const currentItems = poolsCopy.slice(offset, offset + itemsPerPage);
+  const currentItems = preview ? poolsCopy.slice(0, PREVIEW_ROWS) : poolsCopy.slice(offset, offset + itemsPerPage);
 
   // Handle page changes
   const handlePageClick = (pageIndex: number) => {
@@ -660,52 +662,54 @@ export default function Validators() {
   return (
     <>
       {/* Validators Metrics Section */}
-      <section className="validators-metrics">
-        <div className="container">
-          <div className="metrics-grid">
-            <div className="metric-card fade-in">
-              <div className="metric-icon">
-                <Image src={getImagePath("top-validators.png")} alt="" width={100} height={100} />
+      {!preview && (
+        <section className="validators-metrics">
+          <div className="container">
+            <div className="metrics-grid">
+              <div className="metric-card fade-in">
+                <div className="metric-icon">
+                  <Image src={getImagePath("top-validators.png")} alt="" width={100} height={100} />
+                </div>
+                <div className='metric-content'>
+                  <p className="metric-value">{visiblePools.length}</p>
+                  <h3>Total Validators</h3>
+                </div>
+                <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
               </div>
-              <div className='metric-content'>
-                <p className="metric-value">{visiblePools.length}</p>
-                <h3>Total Validators</h3>
+              <div className="metric-card fade-in">
+                <div className="metric-icon">
+                  <Image src={getImagePath("active-validators.png")} alt="" width={100} height={100} />
+                </div>
+                <div className='metric-content'>
+                  <p className="metric-value">{visiblePools.filter((p) => p.isActive).length}</p>
+                  <h3>Active Validators</h3>
+                </div>
+                <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
               </div>
-              <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
-            </div>
-            <div className="metric-card fade-in">
-              <div className="metric-icon">
-                <Image src={getImagePath("active-validators.png")} alt="" width={100} height={100} />
+              <div className="metric-card fade-in">
+                <div className="metric-icon">
+                  <Image src={getImagePath("valid-validators.png")} alt="" width={100} height={100} />
+                </div>
+                <div className='metric-content'>
+                  <p className="metric-value">{visiblePools.filter((p) => !p.isActive && (p.isToBeElected || p.isPendingValidator)).length}</p>
+                  <h3>Standby Validators</h3>
+                </div>
+                <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
               </div>
-              <div className='metric-content'>
-                <p className="metric-value">{visiblePools.filter((p) => p.isActive).length}</p>
-                <h3>Active Validators</h3>
+              <div className="metric-card fade-in">
+                <div className="metric-icon">
+                  <Image src={getImagePath("invalid-validators.png")} alt="" width={100} height={100} />
+                </div>
+                <div className='metric-content'>
+                  <p className="metric-value">{visiblePools.filter((p) => !p.isActive && !p.isToBeElected && !p.isPendingValidator).length}</p>
+                  <h3>Invalid Validators</h3>
+                </div>
+                <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
               </div>
-              <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
-            </div>
-            <div className="metric-card fade-in">
-              <div className="metric-icon">
-                <Image src={getImagePath("valid-validators.png")} alt="" width={100} height={100} />
-              </div>
-              <div className='metric-content'>
-                <p className="metric-value">{visiblePools.filter((p) => !p.isActive && (p.isToBeElected || p.isPendingValidator)).length}</p>
-                <h3>Standby Validators</h3>
-              </div>
-              <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
-            </div>
-            <div className="metric-card fade-in">
-              <div className="metric-icon">
-                <Image src={getImagePath("invalid-validators.png")} alt="" width={100} height={100} />
-              </div>
-              <div className='metric-content'>
-                <p className="metric-value">{visiblePools.filter((p) => !p.isActive && !p.isToBeElected && !p.isPendingValidator).length}</p>
-                <h3>Invalid Validators</h3>
-              </div>
-              <Image className="ellipse-bottom" src={getImagePath("ellipse-bottom.png")} alt="" width={0} height={0} />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Validators Table Section */}
       <section className="validators-table-section">
@@ -738,7 +742,7 @@ export default function Validators() {
                 </select>
               </div>
             </div>
-            {abandonedCount > 0 && (
+            {!preview && abandonedCount > 0 && (
               <div className="vl-recover-container">
                 <RecoverAbandonedStakesModal
                   buttonText="Transfer Abandoned Funds"
@@ -746,29 +750,33 @@ export default function Validators() {
                 />
               </div>
             )}
-            <div className="customize-container">
-              <ColumnsFilterModal
-                buttonText="Customize"
-                tableFields={tableFields}
-                setTableFields={setTableFields}
-                defaultFields={tableFieldsDefault}
-              />
-            </div>
-            <div className="vl-quick-sort-pills">
-              {SORT_PILLS.map(pill => {
-                const active = sortConfig?.key === pill.key;
-                return (
-                  <button
-                    key={pill.key}
-                    className={`vl-pill${active ? ' vl-pill--active' : ''}`}
-                    onClick={() => setSortConfig(active ? null : { key: pill.key, direction: pill.direction })}
-                  >
-                    <i className={`fas ${pill.icon}`} aria-hidden="true"></i>
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
+            {!preview && (
+              <div className="customize-container">
+                <ColumnsFilterModal
+                  buttonText="Customize"
+                  tableFields={tableFields}
+                  setTableFields={setTableFields}
+                  defaultFields={tableFieldsDefault}
+                />
+              </div>
+            )}
+            {!preview && (
+              <div className="vl-quick-sort-pills">
+                {SORT_PILLS.map(pill => {
+                  const active = sortConfig?.key === pill.key;
+                  return (
+                    <button
+                      key={pill.key}
+                      className={`vl-pill${active ? ' vl-pill--active' : ''}`}
+                      onClick={() => setSortConfig(active ? null : { key: pill.key, direction: pill.direction })}
+                    >
+                      <i className={`fas ${pill.icon}`} aria-hidden="true"></i>
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Table */}
@@ -802,46 +810,53 @@ export default function Validators() {
           </div>
 
           {/* Pagination footer */}
-          <div className="vl-pagination-footer">
-            <span className="vl-pagination-info">
-              {poolsCopy.length === 0
-                ? 'No results'
-                : `Showing ${offset + 1}–${Math.min(offset + itemsPerPage, poolsCopy.length)} of ${poolsCopy.length}`}
-            </span>
-            {pageCount > 1 && (
-              <div className="pagination">
-                <button
-                  className={`pagination-btn ${currentPage === 0 ? 'disabled' : ''}`}
-                  onClick={() => { if (currentPage !== 0) handlePageClick(currentPage - 1); }}
-                >
-                  <i className="fas fa-chevron-left"></i>
-                </button>
-                {renderPageNumbers()}
-                <button
-                  className={`pagination-btn ${currentPage === pageCount - 1 ? 'disabled' : ''}`}
-                  onClick={() => { if (currentPage !== pageCount - 1) handlePageClick(currentPage + 1); }}
-                >
-                  <i className="fas fa-chevron-right"></i>
-                </button>
-              </div>
-            )}
-            <div className="vl-per-page">
-              <label>Rows:</label>
-              <select
-                value={itemsPerPage}
-                onChange={e => {
-                  const n = parseInt(e.target.value, 10);
-                  setItemsPerPage(n);
-                  localStorage.setItem('validatorsPerPage', String(n));
-                  setCurrentPage(0);
-                }}
-              >
-                {[5, 10, 25, 50, 100].map(n => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+          {preview && poolsCopy.length === 0 && (
+            <div className="vl-pagination-footer">
+              <span className="vl-pagination-info">{pools.length === 0 ? 'Loading...' : 'No results'}</span>
             </div>
-          </div>
+          )}
+          {!preview && (
+            <div className="vl-pagination-footer">
+              <span className="vl-pagination-info">
+                {poolsCopy.length === 0
+                  ? 'No results'
+                  : `Showing ${offset + 1}–${Math.min(offset + itemsPerPage, poolsCopy.length)} of ${poolsCopy.length}`}
+              </span>
+              {pageCount > 1 && (
+                <div className="pagination">
+                  <button
+                    className={`pagination-btn ${currentPage === 0 ? 'disabled' : ''}`}
+                    onClick={() => { if (currentPage !== 0) handlePageClick(currentPage - 1); }}
+                  >
+                    <i className="fas fa-chevron-left"></i>
+                  </button>
+                  {renderPageNumbers()}
+                  <button
+                    className={`pagination-btn ${currentPage === pageCount - 1 ? 'disabled' : ''}`}
+                    onClick={() => { if (currentPage !== pageCount - 1) handlePageClick(currentPage + 1); }}
+                  >
+                    <i className="fas fa-chevron-right"></i>
+                  </button>
+                </div>
+              )}
+              <div className="vl-per-page">
+                <label>Rows:</label>
+                <select
+                  value={itemsPerPage}
+                  onChange={e => {
+                    const n = parseInt(e.target.value, 10);
+                    setItemsPerPage(n);
+                    localStorage.setItem('validatorsPerPage', String(n));
+                    setCurrentPage(0);
+                  }}
+                >
+                  {[5, 10, 25, 50, 100].map(n => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </>

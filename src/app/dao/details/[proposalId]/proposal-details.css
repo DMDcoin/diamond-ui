@@ -73,7 +73,6 @@
 .dismiss-proposal-btn:hover {
   background: rgba(255, 76, 76, 0.25);
   border-color: rgba(255, 76, 76, 0.5);
-  transform: translateY(-0.0625rem);
 }
 
 .dismiss-proposal-btn i {
@@ -287,7 +286,6 @@
 .proposal-timeline-section:hover,
 .resources-section:hover,
 .related-proposals-section:hover {
-  transform: translateY(-0.3125rem);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
 
@@ -339,7 +337,6 @@
 }
 
 .proposal-card:hover {
-  transform: translateY(-0.3125rem);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
 
@@ -1511,7 +1508,6 @@ body.light-theme .parameter-description {
 }
 
 .resource-card:hover {
-  transform: translateY(-0.1875rem);
   background: var(--card-hover);
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 }
@@ -1557,7 +1553,6 @@ body.light-theme .parameter-description {
 }
 
 .related-proposal-item:hover {
-  transform: translateY(-0.1875rem);
   background: var(--card-hover);
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 }
@@ -1791,7 +1786,6 @@ body.light-theme .proposal-card:hover,
 body.light-theme .proposal-timeline-section:hover,
 body.light-theme .resources-section:hover,
 body.light-theme .related-proposals-section:hover {
-  transform: translateY(-0.3125rem);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
 }
 

@@ -55,7 +55,6 @@
 }
 
 .metric-card:hover {
-  transform: translateY(-0.3125rem);
   background: var(--card-hover);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
@@ -227,7 +226,6 @@
 
 :is(.validators-page, .validator-detail-page) .btn-customize:hover {
   background: var(--card-hover);
-  transform: translateY(-0.125rem);
 }
 
 .validators-table-wrapper {
@@ -652,7 +650,6 @@ body.light-theme .vl-table-scroll-btn:hover {
 
 :is(.validators-page, .validator-detail-page, .columns-modal) .btn-apply:hover {
   background: var(--btn-primary-bg-hover);
-  transform: translateY(-0.125rem);
   box-shadow: 0 4px 12px rgba(0, 112, 243, 0.3);
 }
 
@@ -1417,7 +1414,6 @@ body.light-theme .public-key {
 
 :is(.validators-page, .validator-detail-page) .btn-customize:hover {
   background: var(--btn-secondary-fill-hover);
-  transform: translateY(-0.125rem);
 }
 
 :is(.validators-page, .validator-detail-page) .btn-customize i {

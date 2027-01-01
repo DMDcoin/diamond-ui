@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { faqData, FAQItem } from './faqData';
 
 interface FAQProps {
@@ -9,6 +9,7 @@ interface FAQProps {
 }
 
 export default function FAQ({ count = 'all', items }: FAQProps) {
+  const answerId = useId();
   const [activeItems, setActiveItems] = useState<Set<number>>(new Set());
 
   // Use provided items or default to faqData
@@ -39,6 +40,8 @@ export default function FAQ({ count = 'all', items }: FAQProps) {
             onClick={() => toggleItem(index)}
             role="button"
             tabIndex={0}
+            aria-expanded={activeItems.has(index)}
+            aria-controls={`${answerId}-${index}`}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -49,7 +52,7 @@ export default function FAQ({ count = 'all', items }: FAQProps) {
             <h3>{item.question}</h3>
             <i className={`fas ${activeItems.has(index) ? 'fa-minus' : 'fa-plus'}`}></i>
           </div>
-          <div className="faq-answer">
+          <div className="faq-answer" id={`${answerId}-${index}`}>
             {typeof item.answer === 'string' ? (
               <p>{item.answer}</p>
             ) : (

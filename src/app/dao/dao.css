@@ -203,7 +203,6 @@
 }
 
 .dao-stat-card:hover {
-  transform: translateY(-0.3125rem);
   background: var(--card-hover);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
@@ -338,7 +337,6 @@
 }
 
 .create-proposal-btn:hover {
-  transform: translateY(-0.1875rem);
   box-shadow: 0 8px 25px rgba(0, 157, 255, 0.3);
 }
 
@@ -537,7 +535,6 @@
 
 .view-history-btn:hover {
   background: var(--card-bg);
-  transform: translateY(-0.125rem);
 }
 
 
@@ -700,7 +697,6 @@
 }
 
 .actionsNeededBadge:hover {
-  transform: translateY(-0.0625rem);
   box-shadow: 0 10px 25px rgba(255, 59, 59, 0.22);
 }
 
@@ -1057,7 +1053,6 @@
 
 .btn-vote:hover {
   background: var(--btn-info-bg-hover);
-  transform: translateY(-0.125rem);
 }
 
 
@@ -2074,7 +2069,6 @@
 }
 
 .create-proposal-btn:hover {
-  transform: translateY(-0.1875rem);
   box-shadow: 0 8px 25px rgba(0, 157, 255, 0.3);
 }
 
@@ -2418,7 +2412,6 @@
 
 .view-history-btn:hover {
   background: var(--card-bg);
-  transform: translateY(-0.125rem);
 }
 
 

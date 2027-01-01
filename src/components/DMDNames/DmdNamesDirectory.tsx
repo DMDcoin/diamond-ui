@@ -63,7 +63,9 @@ function toEndOfDaySeconds(dateStr: string): number | undefined {
   return Math.floor(new Date(`${dateStr}T23:59:59Z`).getTime() / 1000);
 }
 
-export default function DmdNamesDirectory() {
+const PREVIEW_ROWS = 4;
+
+export default function DmdNamesDirectory({ preview = false }: { preview?: boolean }) {
   const { contractsManager, web3Initialized, userWallet } = useWeb3Context();
 
   const [searchInput, setSearchInput] = useState('');
@@ -75,7 +77,7 @@ export default function DmdNamesDirectory() {
   const [sortValue, setSortValue] = useState(SORT_OPTIONS[0].value);
   const sortOption = SORT_OPTIONS.find((opt) => opt.value === sortValue) ?? SORT_OPTIONS[0];
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+  const [pageSize, setPageSize] = useState(preview ? PREVIEW_ROWS : PAGE_SIZE_OPTIONS[0]);
 
   const [entries, setEntries] = useState<DmdDirectoryEntry[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -205,9 +207,11 @@ export default function DmdNamesDirectory() {
 
   return (
     <div className="dmd-directory">
-      <div className="dmd-names-search-card">
-        <DmdNameSearch key={searchResetKey} variant="page" showExamples onRegisterName={openRegister} />
-      </div>
+      {!preview && (
+        <div className="dmd-names-search-card">
+          <DmdNameSearch key={searchResetKey} variant="page" showExamples onRegisterName={openRegister} />
+        </div>
+      )}
 
       <div className="dmd-directory-toolbar">
         <div className="dmd-directory-search">
@@ -376,35 +380,37 @@ export default function DmdNamesDirectory() {
         </div>
       </Modal>
 
-      <div className="dmd-directory-footer">
-        <span className="dmd-directory-showing">
-          {total === 0 ? 'No names found' : `Showing ${rangeStart} to ${rangeEnd} of ${total} names`}
-        </span>
+      {!preview && (
+        <div className="dmd-directory-footer">
+          <span className="dmd-directory-showing">
+            {total === 0 ? 'No names found' : `Showing ${rangeStart} to ${rangeEnd} of ${total} names`}
+          </span>
 
-        <div className="dmd-directory-sort">
-          <label>Sort by</label>
-          <SelectField
-            value={sortValue}
-            onChange={(v) => { setSortValue(v); setPage(1); }}
-            options={SORT_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-          />
-        </div>
+          <div className="dmd-directory-sort">
+            <label>Sort by</label>
+            <SelectField
+              value={sortValue}
+              onChange={(v) => { setSortValue(v); setPage(1); }}
+              options={SORT_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+            />
+          </div>
 
-        <div className="dmd-directory-pagination">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-            <i className="fas fa-chevron-left"></i>
-          </button>
-          <span>{page} / {totalPages}</span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
-            <i className="fas fa-chevron-right"></i>
-          </button>
-          <SelectField
-            value={String(pageSize)}
-            onChange={(v) => { setPageSize(Number(v)); setPage(1); }}
-            options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: `${size}/page` }))}
-          />
+          <div className="dmd-directory-pagination">
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              <i className="fas fa-chevron-left"></i>
+            </button>
+            <span>{page} / {totalPages}</span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+              <i className="fas fa-chevron-right"></i>
+            </button>
+            <SelectField
+              value={String(pageSize)}
+              onChange={(v) => { setPageSize(Number(v)); setPage(1); }}
+              options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: `${size}/page` }))}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <RegisterNameModal
         isOpen={registerOpen}

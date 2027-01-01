@@ -324,7 +324,6 @@ body.light-theme .stake-entry {
 .stake-entry:hover {
   background: var(--card-hover);
   border-color: var(--accent);
-  transform: translateX(0.125rem);
 }
 
 .stake-entry-header {
