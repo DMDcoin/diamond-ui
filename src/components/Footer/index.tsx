@@ -1,12 +1,44 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Image from "next/image";
+import copy from "copy-to-clipboard";
+import { toast } from "react-toastify";
+import { useTheme } from "@/hooks";
 import { useWeb3Context } from "@/contexts/Web3";
 import PrivacyModeIndicator from '@/components/PrivacyModeIndicator';
 import RpcConfigurationModal from "@/components/Modals/RPCConfiguration";
 
+const FOOTER_COLUMNS = [
+  {
+    title: "Communities",
+    links: [
+      { label: "Discord", href: "https://discord.com/invite/MwqZ2CYcB4" },
+      { label: "Telegram", href: "https://t.me/DMDcoin" },
+    ],
+  },
+  {
+    title: "Social Media",
+    links: [
+      { label: "Facebook", href: "https://www.facebook.com/dmdcoin/" },
+      { label: "Twitter", href: "https://twitter.com/dmdcoin" },
+      { label: "LinkedIn", href: "https://www.linkedin.com/company/dmd-diamond/" },
+    ],
+  },
+  {
+    title: "More about DMD Diamond",
+    links: [
+      { label: "Website", href: "https://bit.diamonds/" },
+      { label: "Blog", href: "https://bit.diamonds/blog/" },
+      { label: "Medium", href: "https://dmd-diamond.medium.com/" },
+      { label: "Bitcointalk", href: "https://bitcointalk.org/index.php?topic=580725.msg64407626#msg64407626" },
+    ],
+  },
+];
+
 export default function Footer() {
-  const { web3 } = useWeb3Context();
+  const theme = useTheme();
+  const { web3, web3Initialized } = useWeb3Context();
   const [open, setOpen] = useState(false);
 
   const currentEndpoint = useMemo(() => {
@@ -28,47 +60,54 @@ export default function Footer() {
     }
   }, [currentEndpoint]);
 
+  const copyEndpoint = () => {
+    copy(currentEndpoint);
+    toast.success("Copied to clipboard");
+  };
+
   return (
     <footer>
       <div className="container">
         <div className="footer-grid">
-          <div className="footer-col">
-            <h3>Communities</h3>
-            <ul>
-              <li><a target="_blank" href="https://discord.com/invite/MwqZ2CYcB4">Discord</a></li>
-              <li><a target="_blank" href="https://t.me/DMDcoin">Telegram</a></li>
-            </ul>
+          <div className="footer-brand">
+            <Image
+              className="logo-img"
+              src={theme === 'light' ? '/logos/dmd-logo-dark.png' : '/logos/dmd-logo.png'}
+              alt="DMD Diamond Logo"
+              width={116}
+              height={56}
+            />
+            <p>&copy; {new Date().getFullYear()} DMD Diamond. All rights reserved.</p>
+            <div className="footer-controls">
+              <div className="footer-rpc">
+                <button type="button" onClick={() => setOpen(true)} title={currentEndpoint}>
+                  <span className={`footer-rpc-dot${web3Initialized ? ' connected' : ''}`} aria-hidden="true"></span>
+                  <span className="footer-rpc-url">RPC: {shortUrl}</span>
+                </button>
+                {currentEndpoint && (
+                  <button type="button" onClick={copyEndpoint} title="Copy to clipboard" aria-label="Copy to clipboard">
+                    <i className="far fa-copy" aria-hidden="true"></i>
+                  </button>
+                )}
+              </div>
+              <PrivacyModeIndicator />
+            </div>
           </div>
-          <div className="footer-col">
-            <h3>Social Media</h3>
-            <ul>
-              <li><a target="_blank" href="https://www.facebook.com/dmdcoin/">Facebook</a></li>
-              <li><a target="_blank" href="https://t.me/DMDcoin">Telegram</a></li>
-              <li><a target="_blank" href="https://twitter.com/dmdcoin">Twitter</a></li>
-              <li><a target="_blank" href="https://www.linkedin.com/company/dmd-diamond/">LinkedIn</a></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h3>More about DMD Diamond</h3>
-            <ul>
-              <li><a href="https://bit.diamonds/" target="_blank">Website</a></li>
-              <li><a href="https://bit.diamonds/blog/" target="_blank">Blog</a></li>
-              <li><a href="https://dmd-diamond.medium.com/" target="_blank">Medium</a></li>
-              <li><a href="https://bitcointalk.org/index.php?topic=580725.msg64407626#msg64407626" target="_blank">Bitcointalk</a></li>
-            </ul>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <p>&copy; 2025 DMD Diamond Association</p>
-          <div className="footer-links">
-            {/* <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-            <a href="#">Cookie Policy</a> */}
-            <button className="btn-outline" onClick={() => setOpen(true)} title={currentEndpoint}>
-              <i className="fas fa-cog" style={{ marginRight: 8 }}></i>
-              RPC: {shortUrl}
-            </button>
-            <PrivacyModeIndicator />
+          <div className="footer-cols">
+            {FOOTER_COLUMNS.map((column) => (
+              <div className="footer-col" key={column.title}>
+                <h3>{column.title}</h3>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={link.label}>
+                      <a href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label} <i className="fas fa-external-link-alt" aria-hidden="true"></i>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
       </div>

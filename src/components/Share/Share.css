@@ -22,7 +22,6 @@
 .share-trigger--icon.is-open {
   background: var(--card-hover);
   border-color: rgba(255, 255, 255, 0.3);
-  transform: translateY(-0.125rem);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
@@ -51,7 +50,6 @@
 .share-trigger--pill.is-open {
   background: rgba(58, 123, 213, 0.25);
   border-color: rgba(58, 123, 213, 0.5);
-  transform: translateY(-0.0625rem);
 }
 
 /* Menu */

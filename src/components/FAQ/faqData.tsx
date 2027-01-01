@@ -302,3 +302,15 @@ export const faqData: FAQItem[] = [
     )
   }
 ];
+
+const HOME_QUESTIONS = [
+  "How do I participate in Staking?",
+  "I have some DMD. Which validator should I delegate it to?",
+  "Is there a minimum amount of DMD required to stake?",
+  "What about rewards from staking?",
+  "How can I unstake my DMD?",
+  "What does claiming DMD mean?",
+  "Who can participate in DAO voting?",
+];
+
+export const homeFaqData = HOME_QUESTIONS.flatMap((question) => faqData.filter((item) => item.question === question));

@@ -102,7 +102,6 @@
 }
 
 .contact-links .btn-primary:hover {
-  transform: translateY(-0.125rem);
   box-shadow: 0 8px 25px rgba(0, 210, 255, 0.3);
 }
 
@@ -115,7 +114,6 @@
 .contact-links .btn-secondary:hover {
   background: var(--btn-secondary-bg-hover);
   border-color: rgba(255, 255, 255, 0.3);
-  transform: translateY(-0.125rem);
 }
 
 /* Responsive Design */

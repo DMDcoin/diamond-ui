@@ -34,7 +34,6 @@
 .privacy-mode-toggle:hover {
   background: var(--card-hover);
   border-color: var(--accent);
-  transform: translateY(-0.0625rem);
 }
 
 .light-theme .privacy-mode-toggle:hover {
